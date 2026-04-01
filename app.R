@@ -41,10 +41,16 @@ ui <- page_sidebar(
   card(
     card_header("Trend Over Time"),
     plotlyOutput("trend_plot")
+  ),
+  card(
+    card_header("Comparison Across Institutions"),
+    plotlyOutput("bar_plot")
   )
+  
 )
 # ------------------------------------------------------------------------------
 server <- function(input, output) {
+  
   # reactive filter based on ui selections
   filtered_data <- reactive({
     master_data |> 
@@ -65,7 +71,27 @@ server <- function(input, output) {
       labs(y = "Value", x = "Academic Year", color = "Institution") +
       theme_minimal()
     
-    # making ggplot interactive with plotly
+    ggplotly(p)
+  })
+  
+  # rendering bar_plot (comparison)
+  output$bar_plot <- renderPlotly({
+    
+    summary_data <- filtered_data() |>
+      group_by(instnm) |>
+      summarise(avg_value = mean(.data[[input$metric]], na.rm = TRUE))
+    
+    p <- ggplot(summary_data,
+                aes(x = instnm,
+                    y = avg_value,
+                    fill = instnm)) +
+      geom_col() +
+      labs(x = "Institution",
+           y = "Average Value",
+           fill = "Institution") +
+      theme_minimal() +
+      theme(legend.position = "none")
+    
     ggplotly(p)
   })
 }
